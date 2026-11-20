@@ -1,0 +1,12 @@
+# generated data and models: made on each computer, never committed
+data/
+*.jsonl.gz
+columns.csv
+layout-model*.json
+results-*.md
+# python
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+# os
+.DS_Store
