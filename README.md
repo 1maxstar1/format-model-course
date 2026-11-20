@@ -32,6 +32,7 @@ Needs Node.js 18+ and Python 3.10+.
 ```bash
 pip install -r python/requirements.txt
 node test/model.test.cjs                         # the model code, on hand-made sheets
+node test/app.test.cjs                           # the demo app's reading of the example workbooks
 node tools/synth.cjs                             # 120 synthetic layouts × 3 files  → data/synthetic.jsonl.gz
 node tools/synth.cjs --challenge                 # 30 harder, different layouts      → data/challenge.jsonl.gz
 node tools/make-dataset.cjs                      # one row per column, 60 features  → data/columns.csv
@@ -41,6 +42,22 @@ node tools/probe.cjs data/layout-model.synthetic.json   # 6 hand-built hard shee
 
 Everything goes to `data/` (never committed; delete it any time). The notebook `python/format-model.ipynb` runs the
 same steps one by one. `ML_KIT=<folder>` puts the data somewhere else.
+
+## The demo app
+
+```bash
+node app/serve.cjs                               # → http://localhost:8090
+```
+
+Open the address, drop an Excel estimate (.xlsx or .xls) or press one of the three examples. For every sheet the page
+shows which column the model takes for the №, code, name, unit, quantity, price and sum, how sure it is, whether
+quantity × price = sum confirms it (otherwise the sheet is refused and nothing is shown), the lines read and their
+total. «What the model sees» switches the table to the format sample — the only thing the model gets.
+
+The file is read in the browser and never uploaded. The model is loaded from a saved file, not trained: the first
+that exists of `$MODEL`, `data/layout-model.json`, `data/layout-model.synthetic.json` (made by `python/train.py`), and
+`app/demo-model.json` (a synthetic model kept in the repository, so the demo runs right after cloning).
+`MODEL=<file.json> node app/serve.cjs` serves another model; `PORT=<n>` another port.
 
 ## What is where
 
@@ -54,6 +71,8 @@ same steps one by one. `ML_KIT=<folder>` puts the data somewhere else.
 | `tools/make-dataset.cjs` | Samples → `columns.csv` |
 | `tools/probe.cjs` | Targeted probes: right / right* / refused / WRONG |
 | `python/train.py` | Own softmax regression and own neural network (numpy), scikit-learn baselines, leave-one-format-out |
+| `app/` | The demo app: `serve.cjs` (local server), `index.html` / `app.js` / `app.css` (the page), `analyse.js` (Excel cells → format sample → model → arithmetic check), `examples/` (invented workbooks and their generator), `demo-model.json` |
+| `test/` | `model.test.cjs` (features and model), `app.test.cjs` (the demo's reading of the examples) |
 | `docs/method.md` | The method in more detail |
 
 ## Results (synthetic training, challenge test)
@@ -82,11 +101,11 @@ files and program are not part of this repository.
 - Work in your own branch (`git checkout -b <your-name>/<task>`), commit your own work, open a pull request.
 - Only synthetic data. No real estimate, price or document name ever goes into this repository.
 - Do not change another member's files without asking them.
-- `node test/model.test.cjs` must still pass before a pull request.
+- `node test/model.test.cjs` and `node test/app.test.cjs` must still pass before a pull request.
 
 ## Reuse
 
 The own models (softmax regression, neural network with backpropagation and Adam) are written from scratch in numpy.
-The baselines use scikit-learn.
+The baselines use scikit-learn. The demo reads Excel files with SheetJS 0.18.5 (Apache-2.0, `app/vendor/`).
 
 See `LICENSE`: shared with the team and the course staff only.

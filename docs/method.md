@@ -69,7 +69,17 @@ builds hard sheets by hand and calls each result **right**, **right*** (only №
 proposed or the gate failed — safe) or **WRONG** (the gate passed with a core column in the wrong place — the only
 dangerous outcome).
 
-## 8. Limits
+## 8. The demo app (`app/`)
 
-Synthetic layouts are tidier than real files, so scores here are higher than on real data. The model only says where
+The page reads the workbook in the browser with SheetJS, turns each sheet into cells with a kind (numbers, also typed
+as text; units; text above the first lines as header cells; one-cell rows as section bands), makes the format sample
+with `lib/sample.cjs`, asks the saved model for probabilities and a layout, and applies the arithmetic gate. The row of
+column numbers under a header (1, 2, 3 …) is not counted as a line.
+
+## 9. Limits
+
+Synthetic layouts are tidier than real files, so scores here are higher than on real data. One weakness found while
+building the demo: the model trained only on synthetic layouts takes the rightmost numeric column for the sum, so an
+extra column after the sum (e.g. «Вес, т») makes it refuse the sheet; the model trained on real layouts reads the same
+sheet correctly. The model only says where
 the columns are; it does not read the values.

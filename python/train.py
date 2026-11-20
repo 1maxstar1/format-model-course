@@ -331,7 +331,7 @@ def main():
         sd = X.std(0) + 1e-6
         model = make().fit((X - mu) / sd, y, weights)
         out = {'v': 1, 'roles': ROLES, 'features': names, 'mu': mu.round(6).tolist(), 'sd': sd.round(6).tolist(),
-               'trained_on': {'sheets': int(sheets), 'formats': int(formats), 'sources': a.sources},
+               'trained_on': {'sheets': int(sheet_key.nunique()), 'formats': int(df.group.nunique()), 'sources': a.sources},
                'selected': best['name'], 'model': model.export()}
         name = {'synthetic': 'layout-model.synthetic.json', 'synthetic+challenge': 'layout-model.synthetic.json'}.get(a.sources, 'layout-model.json')
         with open(os.path.join(kit, name), 'w') as fh:

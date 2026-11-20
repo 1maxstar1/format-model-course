@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Format Model Demo</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">▦</span>
+    <div>
+      <h1>Format model</h1>
+      <p class="sub">Which column is which — in an estimate layout it has never seen</p>
+    </div>
+  </div>
+  <div class="model" id="model">loading model…</div>
+</header>
+
+<main>
+  <section class="drop" id="drop" tabindex="0" aria-label="Choose or drop an Excel file">
+    <div class="drop-inner">
+      <p class="drop-title">Drop an Excel estimate here</p>
+      <p class="drop-hint">.xlsx or .xls · the file is read in this browser and is not uploaded anywhere</p>
+      <div class="drop-actions">
+        <label class="btn primary">Choose a file<input type="file" id="file" accept=".xlsx,.xls,.xlsm" hidden></label>
+        <span class="or">or try</span>
+        <button class="btn" data-example="tidy.xlsx">A tidy estimate</button>
+        <button class="btn" data-example="unusual.xlsx">An unusual layout</button>
+        <button class="btn" data-example="not-an-estimate.xlsx">Not an estimate</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="error" id="error" role="alert" hidden></p>
+
+  <section id="result" hidden>
+    <div class="file-line"><span id="fname"></span><span id="fsheets" class="muted"></span></div>
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+
+    <div class="verdict" id="verdict"></div>
+
+    <div class="layout" id="layout"></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>The sheet</h2>
+        <div class="seg" role="group" aria-label="View">
+          <button class="on" data-view="cells">Cells</button>
+          <button data-view="sample">What the model sees</button>
+        </div>
+      </div>
+      <p class="note" id="viewnote">Each column is coloured by the role the model gave it. The bar is how sure it is.</p>
+      <div class="scroll"><table class="grid" id="grid"></table></div>
+    </div>
+
+    <div class="panel" id="itemsPanel" hidden>
+      <div class="panel-head"><h2>Lines read</h2><span class="muted" id="itemsCount"></span></div>
+      <div class="scroll"><table class="items" id="items"></table></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  SOC4040 team project · own neural network and softmax regression (numpy), loaded from a saved model · a layout is used
+  only when quantity × price = sum holds on at least 95 % of at least 3 lines
+</footer>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="../lib/sample.cjs"></script>
+<script src="../lib/layout-columns.js"></script>
+<script src="../lib/layout-model.js"></script>
+<script src="analyse.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
