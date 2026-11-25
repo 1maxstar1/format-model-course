@@ -105,6 +105,7 @@ function layoutOf() {
     roles.splice(roles.indexOf('sum'), 0, 'k');
   }
   if (chance(0.3)) roles.splice(roles.indexOf('sum') + 1, 0, 'pv', 'sv');   // price and sum with VAT (12 %) after the sum
+  F.blanks = chance(0.3);                                   // blank separator rows between some lines
   return F;
 }
 
@@ -152,7 +153,11 @@ function sheetOf(F) {
   parts.forEach((sec) => {
     if (sec) rows.push(pad(F.roles.map((r) => (r === 'name' ? { v: sec, kind: 'section' } : null))));
     let part = 0;
-    for (let i = 0; i < per; i++) { const l = lineOf(F, k++); total += l[F.roles.indexOf('sum')].v; part += l[F.roles.indexOf('sum')].v; rows.push(pad(l)); }
+    for (let i = 0; i < per; i++) {
+      if (F.blanks && i > 0 && chance(0.12)) rows.push(pad([]));
+      const l = lineOf(F, k++), v = l[F.roles.indexOf('sum')].v;
+      total += v; part += v; rows.push(pad(l));
+    }
     if (F.subtotals) rows.push(pad(F.roles.map((r) => (r === 'name' ? { v: 'Итого по разделу' } : r === 'sum' ? { v: Math.round(part * 100) / 100 } : null))));
   });
   const last = rows.length;
