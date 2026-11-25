@@ -106,6 +106,7 @@ function layoutOf() {
   }
   if (chance(0.3)) roles.splice(roles.indexOf('sum') + 1, 0, 'pv', 'sv');   // price and sum with VAT (12 %) after the sum
   F.blanks = chance(0.3);                                   // blank separator rows between some lines
+  F.textNums = chance(0.3);                                 // «по факту» / «договорная» in a number cell on a few lines
   return F;
 }
 
@@ -117,7 +118,7 @@ function lineOf(F, n) {
   const base = Math.max(1, Math.round(price / (5 + rnd() * 5)));
   const long = F.names === 'long' || (F.names === 'mixed' && chance(0.5));
   const name = pick(THINGS) + ' ' + pick(KINDS) + (long ? ' ' + pick(TAILS) : '');
-  return F.roles.map((r) => {
+  const cells = F.roles.map((r) => {
     if (r === 'no') return { v: n };
     if (r === 'code') return { v: 'С' + (100 + Math.floor(rnd() * 900)) + '-' + (1 + Math.floor(rnd() * 99)) };
     if (r === 'name') return { v: F.upper ? name : name.charAt(0) + name.slice(1).toLowerCase() };
@@ -132,6 +133,11 @@ function lineOf(F, n) {
     if (r === 'sv') return { v: Math.round(sum * 1.12 * 100) / 100 };
     return { v: F.extras[+r.slice(1)].val() };
   }).map((c, i) => (F.roles[i] !== 'name' && chance(NOISE * 0.12) ? { v: null } : c));   // cells left empty
+  if (F.textNums && chance(0.08)) {                         // v2: words where a number should be
+    if (chance(0.5)) cells[F.roles.indexOf('qty')] = { v: 'по факту' };
+    else cells[F.roles.indexOf('price')] = { v: 'договорная' };
+  }
+  return cells;
 }
 
 function sheetOf(F) {
