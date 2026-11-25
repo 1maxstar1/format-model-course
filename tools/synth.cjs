@@ -65,6 +65,7 @@ const EXTRA = [
   { head: 'Поставщик', val: () => pick(['ООО «Альфа-Тест»', 'ЧП «Бета»', 'АО «Гамма»', null]) },
   { head: 'Цена базисная', val: () => Math.round(rnd() * 9000 + 100) }
 ];
+const OTHER = ['bp', 'bs', 'k'];                     // columns that are none of the seven roles (besides the extras x0, x1 …)
 const UNITS = ['м3', 'т', 'шт', 'м2', 'м', 'кг', 'маш.-ч', 'чел.-ч', 'компл.', 'л', '100 м', '1000 шт'];
 const THINGS = ['ПЕСОК', 'ЩЕБЕНЬ', 'ЦЕМЕНТ', 'АРМАТУРА', 'БИТУМ', 'КИРПИЧ', 'КАБЕЛЬ', 'ТРУБА', 'КРАСКА', 'ДОСКА',
   'ГРУНТОВКА', 'ПРОВОЛОКА', 'ПЛИТКА', 'БЕТОН', 'РАСТВОР', 'КРАН', 'ЭКСКАВАТОР', 'КАТОК', 'АВТОГРЕЙДЕР', 'РАБОЧИЙ'];
@@ -99,6 +100,10 @@ function layoutOf() {
   if (!V2) return F;              // v1 stops here: not one more rnd() call
   // v2: new layout features, each drawn with its own probability, after all v1 draws
   F.subtotals = F.sections && chance(0.6);                  // «Итого по разделу» after each section
+  if (chance(0.3)) {                                        // a coefficient k just before the sum: sum = qty × price × k
+    F.k = pick([0.95, 1.08, 1.15, 1.2, 1.25]);
+    roles.splice(roles.indexOf('sum'), 0, 'k');
+  }
   return F;
 }
 
@@ -106,7 +111,7 @@ function lineOf(F, n) {
   const qty = +(rnd() * pick([5, 50, 500, 5000])).toFixed(pick([0, 1, 2, 3])) || 1;
   const price = F.fracPrice ? +(rnd() * 900000 + 100).toFixed(2) : Math.round(rnd() * pick([9000, 900000, 9000000]) + 100);
   // the estimate's own rounding or typing errors: the sum is not quantity × price on some lines
-  const sum = Math.round(qty * price * (chance(NOISE * 0.25) ? 1 + (rnd() - 0.5) * 0.1 : 1) * 100) / 100;
+  const sum = Math.round(qty * price * (F.k || 1) * (chance(NOISE * 0.25) ? 1 + (rnd() - 0.5) * 0.1 : 1) * 100) / 100;
   const base = Math.max(1, Math.round(price / (5 + rnd() * 5)));
   const long = F.names === 'long' || (F.names === 'mixed' && chance(0.5));
   const name = pick(THINGS) + ' ' + pick(KINDS) + (long ? ' ' + pick(TAILS) : '');
@@ -120,6 +125,7 @@ function lineOf(F, n) {
     if (r === 'sum') return { v: sum };
     if (r === 'bp') return { v: base };
     if (r === 'bs') return { v: Math.round(qty * base * 100) / 100 };
+    if (r === 'k') return { v: F.k };
     return { v: F.extras[+r.slice(1)].val() };
   }).map((c, i) => (F.roles[i] !== 'name' && chance(NOISE * 0.12) ? { v: null } : c));   // cells left empty
 }
@@ -128,7 +134,7 @@ function sheetOf(F) {
   const rows = [], pad = (cells) => (F.leftPad ? [null].concat(cells) : cells);
   for (let i = 0; i < F.title; i++) rows.push([{ v: pick(['ЛОКАЛЬНАЯ РЕСУРСНАЯ ВЕДОМОСТЬ', 'Объект: ТЕСТОВЫЙ', 'Расчёт потребности', 'Стройка: ДЕМО', null]) }]);
   if (F.title) rows.push([]);
-  const headOf = (r) => (r === 'bp' ? 'Цена баз.' : r === 'bs' ? 'Сумма баз.' : r[0] === 'x' ? F.extras[+r.slice(1)].head : F.words[r]);
+  const headOf = (r) => (r === 'bp' ? 'Цена баз.' : r === 'bs' ? 'Сумма баз.' : r === 'k' ? 'Коэфф.' : r[0] === 'x' ? F.extras[+r.slice(1)].head : F.words[r]);
   const head = F.roles.map((r) => ({ v: headOf(r), kind: 'head' }));
   let headerRow;
   if (F.twoStorey) {
@@ -149,7 +155,7 @@ function sheetOf(F) {
   const last = rows.length;
   if (F.total) rows.push(pad(F.roles.map((r) => (r === 'name' ? { v: 'ИТОГО' } : r === 'sum' ? { v: Math.round(total * 100) / 100 } : null))));
   const L = { headerRow };
-  F.roles.forEach((r, i) => { if (r[0] !== 'x' && r !== 'bp' && r !== 'bs') L[r] = i + 1 + F.leftPad; });
+  F.roles.forEach((r, i) => { if (!OTHER.includes(r) && r[0] !== 'x') L[r] = i + 1 + F.leftPad; });   // the rest is «other»
   return sample.sheet(rows, { L, from: first, to: last });
 }
 
