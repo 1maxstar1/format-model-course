@@ -37,7 +37,8 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const CHALLENGE = process.argv.includes('--challenge');
 const FORMATS = arg('formats', CHALLENGE ? 30 : 120), FILES = arg('files', 3), SEED = arg('seed', CHALLENGE ? 99 : 1), NOISE = Math.max(0, Math.min(1, arg('noise', CHALLENGE ? 0.7 : 0.5)));
 // --layouts v2 adds new layout features (see the end of layoutOf). v1, the default, draws exactly what it always did:
-// every v2 draw sits behind `V2 &&`, so without the flag rnd() is called the same number of times → the same bytes.
+// layoutOf returns before any v2 draw and the per-line v2 draws only run when their F.* flag is set, so without the
+// flag rnd() is called the same number of times → the same bytes.
 const iL = process.argv.indexOf('--layouts'), LAYOUTS = iL > 0 ? process.argv[iL + 1] : 'v1';
 if (LAYOUTS !== 'v1' && LAYOUTS !== 'v2') { console.error('--layouts must be v1 or v2'); process.exit(1); }
 const V2 = LAYOUTS === 'v2';
@@ -65,7 +66,7 @@ const EXTRA = [
   { head: 'Поставщик', val: () => pick(['ООО «Альфа-Тест»', 'ЧП «Бета»', 'АО «Гамма»', null]) },
   { head: 'Цена базисная', val: () => Math.round(rnd() * 9000 + 100) }
 ];
-const OTHER = ['bp', 'bs', 'k', 'pv', 'sv'];                     // columns that are none of the seven roles (besides the extras x0, x1 …)
+const OTHER = ['bp', 'bs', 'k', 'pv', 'sv'];   // columns that are none of the seven roles (besides the extras x0, x1 …)
 const UNITS = ['м3', 'т', 'шт', 'м2', 'м', 'кг', 'маш.-ч', 'чел.-ч', 'компл.', 'л', '100 м', '1000 шт'];
 const THINGS = ['ПЕСОК', 'ЩЕБЕНЬ', 'ЦЕМЕНТ', 'АРМАТУРА', 'БИТУМ', 'КИРПИЧ', 'КАБЕЛЬ', 'ТРУБА', 'КРАСКА', 'ДОСКА',
   'ГРУНТОВКА', 'ПРОВОЛОКА', 'ПЛИТКА', 'БЕТОН', 'РАСТВОР', 'КРАН', 'ЭКСКАВАТОР', 'КАТОК', 'АВТОГРЕЙДЕР', 'РАБОЧИЙ'];
