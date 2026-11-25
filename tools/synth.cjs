@@ -93,9 +93,13 @@ function layoutOf() {
     const w = WORDS[k];
     words[k] = chance(unknown) ? w[3 + Math.floor(rnd() * (w.length - 3))] : w[Math.floor(rnd() * 3)];
   });
-  return { roles, extras, words, twoStorey: chance(0.3), numbering: chance(0.5), sections: chance(0.5), total: chance(0.8),
+  const F = { roles, extras, words, twoStorey: chance(0.3), numbering: chance(0.5), sections: chance(0.5), total: chance(0.8),
     title: Math.floor(rnd() * 5), leftPad: chance(0.15) ? 1 : 0, fracPrice: chance(0.3), upper: chance(0.5),
     names: CHALLENGE ? pick(['short', 'short', 'mixed']) : pick(['short', 'long', 'mixed']) };
+  if (!V2) return F;              // v1 stops here: not one more rnd() call
+  // v2: new layout features, each drawn with its own probability, after all v1 draws
+  F.subtotals = F.sections && chance(0.6);                  // «Итого по разделу» after each section
+  return F;
 }
 
 function lineOf(F, n) {
@@ -138,7 +142,9 @@ function sheetOf(F) {
   let k = 1, total = 0;
   parts.forEach((sec) => {
     if (sec) rows.push(pad(F.roles.map((r) => (r === 'name' ? { v: sec, kind: 'section' } : null))));
-    for (let i = 0; i < per; i++) { const l = lineOf(F, k++); total += l[F.roles.indexOf('sum')].v; rows.push(pad(l)); }
+    let part = 0;
+    for (let i = 0; i < per; i++) { const l = lineOf(F, k++); total += l[F.roles.indexOf('sum')].v; part += l[F.roles.indexOf('sum')].v; rows.push(pad(l)); }
+    if (F.subtotals) rows.push(pad(F.roles.map((r) => (r === 'name' ? { v: 'Итого по разделу' } : r === 'sum' ? { v: Math.round(part * 100) / 100 } : null))));
   });
   const last = rows.length;
   if (F.total) rows.push(pad(F.roles.map((r) => (r === 'name' ? { v: 'ИТОГО' } : r === 'sum' ? { v: Math.round(total * 100) / 100 } : null))));
