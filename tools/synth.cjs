@@ -65,7 +65,7 @@ const EXTRA = [
   { head: 'Поставщик', val: () => pick(['ООО «Альфа-Тест»', 'ЧП «Бета»', 'АО «Гамма»', null]) },
   { head: 'Цена базисная', val: () => Math.round(rnd() * 9000 + 100) }
 ];
-const OTHER = ['bp', 'bs', 'k'];                     // columns that are none of the seven roles (besides the extras x0, x1 …)
+const OTHER = ['bp', 'bs', 'k', 'pv', 'sv'];                     // columns that are none of the seven roles (besides the extras x0, x1 …)
 const UNITS = ['м3', 'т', 'шт', 'м2', 'м', 'кг', 'маш.-ч', 'чел.-ч', 'компл.', 'л', '100 м', '1000 шт'];
 const THINGS = ['ПЕСОК', 'ЩЕБЕНЬ', 'ЦЕМЕНТ', 'АРМАТУРА', 'БИТУМ', 'КИРПИЧ', 'КАБЕЛЬ', 'ТРУБА', 'КРАСКА', 'ДОСКА',
   'ГРУНТОВКА', 'ПРОВОЛОКА', 'ПЛИТКА', 'БЕТОН', 'РАСТВОР', 'КРАН', 'ЭКСКАВАТОР', 'КАТОК', 'АВТОГРЕЙДЕР', 'РАБОЧИЙ'];
@@ -104,6 +104,7 @@ function layoutOf() {
     F.k = pick([0.95, 1.08, 1.15, 1.2, 1.25]);
     roles.splice(roles.indexOf('sum'), 0, 'k');
   }
+  if (chance(0.3)) roles.splice(roles.indexOf('sum') + 1, 0, 'pv', 'sv');   // price and sum with VAT (12 %) after the sum
   return F;
 }
 
@@ -126,6 +127,8 @@ function lineOf(F, n) {
     if (r === 'bp') return { v: base };
     if (r === 'bs') return { v: Math.round(qty * base * 100) / 100 };
     if (r === 'k') return { v: F.k };
+    if (r === 'pv') return { v: Math.round(price * 1.12 * 100) / 100 };
+    if (r === 'sv') return { v: Math.round(sum * 1.12 * 100) / 100 };
     return { v: F.extras[+r.slice(1)].val() };
   }).map((c, i) => (F.roles[i] !== 'name' && chance(NOISE * 0.12) ? { v: null } : c));   // cells left empty
 }
@@ -134,7 +137,7 @@ function sheetOf(F) {
   const rows = [], pad = (cells) => (F.leftPad ? [null].concat(cells) : cells);
   for (let i = 0; i < F.title; i++) rows.push([{ v: pick(['ЛОКАЛЬНАЯ РЕСУРСНАЯ ВЕДОМОСТЬ', 'Объект: ТЕСТОВЫЙ', 'Расчёт потребности', 'Стройка: ДЕМО', null]) }]);
   if (F.title) rows.push([]);
-  const headOf = (r) => (r === 'bp' ? 'Цена баз.' : r === 'bs' ? 'Сумма баз.' : r === 'k' ? 'Коэфф.' : r[0] === 'x' ? F.extras[+r.slice(1)].head : F.words[r]);
+  const headOf = (r) => (r === 'bp' ? 'Цена баз.' : r === 'bs' ? 'Сумма баз.' : r === 'k' ? 'Коэфф.' : r === 'pv' ? 'Цена с НДС' : r === 'sv' ? 'Сумма с НДС' : r[0] === 'x' ? F.extras[+r.slice(1)].head : F.words[r]);
   const head = F.roles.map((r) => ({ v: headOf(r), kind: 'head' }));
   let headerRow;
   if (F.twoStorey) {
