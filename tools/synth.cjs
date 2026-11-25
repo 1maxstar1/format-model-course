@@ -17,6 +17,11 @@
  * names short, long or mixed — and each file of it has invented lines. The answer (which column is which) comes from
  * the drawn layout.
  *
+ * --layouts v2 (default v1) also draws, each with its own probability per layout: subtotal rows «Итого по разделу»
+ * after each section, a coefficient column «Коэфф.» between price and sum (sum = quantity × price × k), a VAT pair
+ * «Цена с НДС» / «Сумма с НДС» after the sum, blank separator rows, and text («по факту», «договорная») in a number
+ * cell on a few lines. The new columns are labelled other. Without the flag the output is byte-for-byte as before.
+ *
  * Writes data/ (or $ML_KIT)/synthetic.jsonl.gz: one JSON line per workbook, { src, hash, read, signature, sample: { sheets } }.
  * Same seed, same files. Names, numbers and prices are made up.
  */
@@ -31,6 +36,11 @@ fs.mkdirSync(KIT, { recursive: true });
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? +process.argv[i + 1] : d; };
 const CHALLENGE = process.argv.includes('--challenge');
 const FORMATS = arg('formats', CHALLENGE ? 30 : 120), FILES = arg('files', 3), SEED = arg('seed', CHALLENGE ? 99 : 1), NOISE = Math.max(0, Math.min(1, arg('noise', CHALLENGE ? 0.7 : 0.5)));
+// --layouts v2 adds new layout features (see the end of layoutOf). v1, the default, draws exactly what it always did:
+// every v2 draw sits behind `V2 &&`, so without the flag rnd() is called the same number of times → the same bytes.
+const iL = process.argv.indexOf('--layouts'), LAYOUTS = iL > 0 ? process.argv[iL + 1] : 'v1';
+if (LAYOUTS !== 'v1' && LAYOUTS !== 'v2') { console.error('--layouts must be v1 or v2'); process.exit(1); }
+const V2 = LAYOUTS === 'v2';
 
 let st = SEED >>> 0;                                  // mulberry32: the same seed gives the same formats
 const rnd = () => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -149,4 +159,4 @@ for (let f = 0; f < FORMATS; f++) {
 fs.mkdirSync(KIT, { recursive: true });
 const OUT = path.join(KIT, CHALLENGE ? 'challenge.jsonl.gz' : 'synthetic.jsonl.gz');
 fs.writeFileSync(OUT, zlib.gzipSync(out.join('\n') + '\n'));
-console.log(`${CHALLENGE ? 'challenge' : 'synthetic'}: ${FORMATS} formats × ${FILES} files = ${out.length} workbooks (seed ${SEED}, noise ${NOISE}) → ${OUT}`);
+console.log(`${CHALLENGE ? 'challenge' : 'synthetic'}: ${FORMATS} formats × ${FILES} files = ${out.length} workbooks (seed ${SEED}, noise ${NOISE}${V2 ? ', layouts v2' : ''}) → ${OUT}`);
