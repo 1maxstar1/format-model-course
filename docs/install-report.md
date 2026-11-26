@@ -5,8 +5,9 @@ give a working project?
 
 ## Where it was run
 
-**Not on my own computer.** This run was done in a cloud Linux container, on a fresh clone of `main`
-at commit `7814216`. A run on my own laptop is still to be done; its results will be added below when I have them.
+Twice, both on a fresh clone of `main` at commit `7814216`. The first run was done in a cloud Linux
+container (this section and the next). The second run was on my own laptop with Windows; it is in
+[«Run on my own computer (Windows 11)»](#run-on-my-own-computer-windows-11) at the end.
 
 | | Version |
 |---|---|
@@ -59,4 +60,50 @@ The notebook `python/format-model.ipynb` was not run.
 git clone https://github.com/1maxstar1/format-model-course.git && cd format-model-course
 node --version; python3 --version
 # then the README's «Run it» block, line by line
+```
+
+## Run on my own computer (Windows 11)
+
+26 November 2026, a fresh clone of `main` at commit `7814216`, in PowerShell. The commands were run on my laptop
+and I checked the output.
+
+| | Version |
+|---|---|
+| OS | Windows 11 Home, build 10.0.26300 |
+| Node.js | v26.13.0 |
+| Python | 3.12.10 (`python`), pip 25.0.1 |
+| Installed by `pip install -r python/requirements.txt` | numpy 2.5.5, pandas 3.1.1, scikit-learn 1.9.1, matplotlib 3.11.2, scipy 1.18.1, jupyter 1.1.1 |
+
+| # | Command (as in the README) | Result | Time |
+|---|---|---|---|
+| 1 | `pip install -r python/requirements.txt` | worked; only the «new release of pip is available» notice | 482 s |
+| 2 | `node test/model.test.cjs` | `model.test: all ok` | < 1 s |
+| 3 | `node test/app.test.cjs` | `app.test: all ok` | < 1 s |
+| 4 | `node tools/synth.cjs` | `synthetic: 120 formats × 3 files = 360 workbooks (seed 1, noise 0.5)` | < 1 s |
+| 5 | `node tools/synth.cjs --challenge` | `challenge: 30 formats × 3 files = 90 workbooks (seed 99, noise 0.7)` | < 1 s |
+| 6 | `node tools/make-dataset.cjs` | `workbooks 450; labelled sheets 450 (skipped 0); columns 3771` | < 1 s |
+| 7 | `python3 python/train.py` | **failed**: prints only `Python`, exit code 9009 (see below) | — |
+| 7b | `python python/train.py` | the table of 9 approaches; the neural network saved to `data/layout-model.synthetic.json`; 30 `FutureWarning` lines | 363 s |
+| 8 | `node tools/probe.cjs data/layout-model.synthetic.json` | `probes: 2 right, 0 right*, 4 refused, 0 wrong (of 6)` | < 1 s |
+| 9 | `node app/serve.cjs` | `format model demo: http://localhost:8090`; the address answers with HTTP 200 | — |
+
+What went wrong or was unclear on Windows:
+
+1. **`python3` does not work on Windows.** On Windows the Python installer makes `python` (and `py`), not `python3`.
+   The `python3` that exists is a Microsoft Store shortcut (`...\AppData\Local\Microsoft\WindowsApps\python3.exe`).
+   It prints only `Python` and exits with code 9009, so step 7 does nothing and step 8 then has no model to load.
+   I fixed it by typing `python python/train.py`. *Correction for the README:* add «on Windows: `python` instead of `python3`».
+2. **The random forest row is different here too**, and the difference is the same as in the Linux run: column accuracy
+   0.997, macro-F1 0.997, mean per format 0.989. The README says 0.998, 0.998, 1.000. Both runs used scikit-learn 1.9.1,
+   so the README table was most likely made with a different version. All other rows matched the README exactly.
+3. **Step 1 and step 7 are slow on a laptop.** `pip install` took about 8 minutes (it also installs Jupyter) and
+   `train.py` about 6 minutes. During training the screen shows little except warnings. *For the README:* give rough
+   times next to these two commands.
+4. The README commands are written for bash, but all of them worked unchanged in PowerShell except `python3`.
+
+```powershell
+git clone https://github.com/1maxstar1/format-model-course.git; cd format-model-course
+node --version; python --version
+pip install -r python/requirements.txt
+# then the README's «Run it» block, line by line, with python instead of python3
 ```

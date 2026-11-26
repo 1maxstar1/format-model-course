@@ -30,10 +30,11 @@ the columns have to be set by hand. And a high percentage is no proof either: in
 that the sum column was «other».
 
 **6. What went wrong in the install test?**
-Everything ran. But: the random forest's *mean per format* was 0.989, not the 1.000 in the README (scikit-learn 1.9.1
-here); scikit-learn 1.9 prints many `FutureWarning`s during the SVM; `train.py` takes about 2 minutes with no hint in
-the README; and on many computers `pip install` outside a virtual environment is refused. The test ran in a Linux cloud
-container, not on my own computer.
+On my Windows laptop, `python3 python/train.py` did not run: `python3` there is only a Microsoft Store shortcut (exit
+code 9009), so I had to type `python`. After that everything ran. In both runs (Linux cloud and Windows) the random
+forest gave 0.997 / 0.997 / 0.989 instead of the README's 0.998 / 0.998 / 1.000, with scikit-learn 1.9.1. Also:
+scikit-learn 1.9 prints many `FutureWarning`s during the SVM; `pip install` (about 8 min) and `train.py` (2–6 min) are
+slow with no hint in the README; and on some computers `pip install` outside a virtual environment is refused.
 
 **7. Why did you train a second model for the results?**
 The saved model was trained on the synthetic *and* the challenge sheets, so showing it a challenge sheet is showing it

@@ -31,4 +31,5 @@ node tools/explain.cjs data/synth-only/layout-model.synthetic.json data/challeng
 
 **Limitation.** The percentage under a column is not a warning light: in ch-4 the model is 93 % sure of a wrong answer,
 and only 3 of the 939 columns were under 60 %. What keeps the user safe is the refusal and the quantity × price = sum
-check, not the model's confidence. The install test was run in a Linux cloud container, not yet on my own computer.
+check, not the model's confidence. The install test on my own Windows laptop found that the README's
+`python3` does not run on Windows; `python` has to be used instead.
