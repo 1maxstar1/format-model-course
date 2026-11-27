@@ -79,8 +79,8 @@ Numbers are from `--why`; «other» wins over «sum» means `assign` gives no co
 - **Probe 6** (base pair and current pair). The current price «Цена тек.» (8) is right (price 1.00), but the current sum (9)
   gets other 0.81, sum 0.17, and the base columns 6 and 7 get other 0.97 and 1.00. No sum, no layout. Here the sum *is* the last numeric
   column; what differs is `top_c` (section 5).
-- **Probe 11** (22 columns). The sum «Сумма» (7): other 1.00. Most extra columns after it also get other 0.99 to 1.00; three are unsure («Срок, дн.»
-  other 0.39, no 0.32; «Код ОКП» code 0.62; «Длина, м» no 0.58), but none of them is taken for the sum.
+- **Probe 11** (22 columns). The sum «Сумма» (7): other 1.00. Most extra columns after it also get other 0.99 to 1.00; five are unsure («Срок, дн.»
+  other 0.39, no 0.32; «Код ОКП» code 0.62; «Поставщик» other 0.55, name 0.44; «Склад» other 0.68, name 0.32; «Длина, м» no 0.58), but none of them is taken for the sum.
 - **Probe 16** (VAT pair). Both prices get price 1.00; the sum without VAT (8): other 1.00, sum 0.00; the sum with VAT (9): other 0.58,
   sum 0.41, which is still below «other». No sum, no layout.
 - **Probe 17** (VAT amount and weight after the sum). The sum (7): other 1.00, price 0.00. The VAT amount column (8) gets price 1.00.
