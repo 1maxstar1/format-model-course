@@ -17,6 +17,11 @@
  * names short, long or mixed — and each file of it has invented lines. The answer (which column is which) comes from
  * the drawn layout.
  *
+ * --layouts v2 (default v1) also draws, each with its own probability per layout: subtotal rows «Итого по разделу»
+ * after each section, a coefficient column «Коэфф.» between price and sum (sum = quantity × price × k), a VAT pair
+ * «Цена с НДС» / «Сумма с НДС» after the sum, blank separator rows, and text («по факту», «договорная») in a number
+ * cell on a few lines. The new columns are labelled other. Without the flag the output is byte-for-byte as before.
+ *
  * Writes data/ (or $ML_KIT)/synthetic.jsonl.gz: one JSON line per workbook, { src, hash, read, signature, sample: { sheets } }.
  * Same seed, same files. Names, numbers and prices are made up.
  */
@@ -31,6 +36,12 @@ fs.mkdirSync(KIT, { recursive: true });
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? +process.argv[i + 1] : d; };
 const CHALLENGE = process.argv.includes('--challenge');
 const FORMATS = arg('formats', CHALLENGE ? 30 : 120), FILES = arg('files', 3), SEED = arg('seed', CHALLENGE ? 99 : 1), NOISE = Math.max(0, Math.min(1, arg('noise', CHALLENGE ? 0.7 : 0.5)));
+// --layouts v2 adds new layout features (see the end of layoutOf). v1, the default, draws exactly what it always did:
+// layoutOf returns before any v2 draw and the per-line v2 draws only run when their F.* flag is set, so without the
+// flag rnd() is called the same number of times → the same bytes.
+const iL = process.argv.indexOf('--layouts'), LAYOUTS = iL > 0 ? process.argv[iL + 1] : 'v1';
+if (LAYOUTS !== 'v1' && LAYOUTS !== 'v2') { console.error('--layouts must be v1 or v2'); process.exit(1); }
+const V2 = LAYOUTS === 'v2';
 
 let st = SEED >>> 0;                                  // mulberry32: the same seed gives the same formats
 const rnd = () => { st = (st + 0x6D2B79F5) >>> 0; let t = st; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -55,6 +66,7 @@ const EXTRA = [
   { head: 'Поставщик', val: () => pick(['ООО «Альфа-Тест»', 'ЧП «Бета»', 'АО «Гамма»', null]) },
   { head: 'Цена базисная', val: () => Math.round(rnd() * 9000 + 100) }
 ];
+const OTHER = ['bp', 'bs', 'k', 'pv', 'sv'];   // columns that are none of the seven roles (besides the extras x0, x1 …)
 const UNITS = ['м3', 'т', 'шт', 'м2', 'м', 'кг', 'маш.-ч', 'чел.-ч', 'компл.', 'л', '100 м', '1000 шт'];
 const THINGS = ['ПЕСОК', 'ЩЕБЕНЬ', 'ЦЕМЕНТ', 'АРМАТУРА', 'БИТУМ', 'КИРПИЧ', 'КАБЕЛЬ', 'ТРУБА', 'КРАСКА', 'ДОСКА',
   'ГРУНТОВКА', 'ПРОВОЛОКА', 'ПЛИТКА', 'БЕТОН', 'РАСТВОР', 'КРАН', 'ЭКСКАВАТОР', 'КАТОК', 'АВТОГРЕЙДЕР', 'РАБОЧИЙ'];
@@ -83,20 +95,31 @@ function layoutOf() {
     const w = WORDS[k];
     words[k] = chance(unknown) ? w[3 + Math.floor(rnd() * (w.length - 3))] : w[Math.floor(rnd() * 3)];
   });
-  return { roles, extras, words, twoStorey: chance(0.3), numbering: chance(0.5), sections: chance(0.5), total: chance(0.8),
+  const F = { roles, extras, words, twoStorey: chance(0.3), numbering: chance(0.5), sections: chance(0.5), total: chance(0.8),
     title: Math.floor(rnd() * 5), leftPad: chance(0.15) ? 1 : 0, fracPrice: chance(0.3), upper: chance(0.5),
     names: CHALLENGE ? pick(['short', 'short', 'mixed']) : pick(['short', 'long', 'mixed']) };
+  if (!V2) return F;              // v1 stops here: not one more rnd() call
+  // v2: new layout features, each drawn with its own probability, after all v1 draws
+  F.subtotals = F.sections && chance(0.6);                  // «Итого по разделу» after each section
+  if (chance(0.3)) {                                        // a coefficient k just before the sum: sum = qty × price × k
+    F.k = pick([0.95, 1.08, 1.15, 1.2, 1.25]);
+    roles.splice(roles.indexOf('sum'), 0, 'k');
+  }
+  if (chance(0.3)) roles.splice(roles.indexOf('sum') + 1, 0, 'pv', 'sv');   // price and sum with VAT (12 %) after the sum
+  F.blanks = chance(0.3);                                   // blank separator rows between some lines
+  F.textNums = chance(0.3);                                 // «по факту» / «договорная» in a number cell on a few lines
+  return F;
 }
 
 function lineOf(F, n) {
   const qty = +(rnd() * pick([5, 50, 500, 5000])).toFixed(pick([0, 1, 2, 3])) || 1;
   const price = F.fracPrice ? +(rnd() * 900000 + 100).toFixed(2) : Math.round(rnd() * pick([9000, 900000, 9000000]) + 100);
   // the estimate's own rounding or typing errors: the sum is not quantity × price on some lines
-  const sum = Math.round(qty * price * (chance(NOISE * 0.25) ? 1 + (rnd() - 0.5) * 0.1 : 1) * 100) / 100;
+  const sum = Math.round(qty * price * (F.k || 1) * (chance(NOISE * 0.25) ? 1 + (rnd() - 0.5) * 0.1 : 1) * 100) / 100;
   const base = Math.max(1, Math.round(price / (5 + rnd() * 5)));
   const long = F.names === 'long' || (F.names === 'mixed' && chance(0.5));
   const name = pick(THINGS) + ' ' + pick(KINDS) + (long ? ' ' + pick(TAILS) : '');
-  return F.roles.map((r) => {
+  const cells = F.roles.map((r) => {
     if (r === 'no') return { v: n };
     if (r === 'code') return { v: 'С' + (100 + Math.floor(rnd() * 900)) + '-' + (1 + Math.floor(rnd() * 99)) };
     if (r === 'name') return { v: F.upper ? name : name.charAt(0) + name.slice(1).toLowerCase() };
@@ -106,15 +129,23 @@ function lineOf(F, n) {
     if (r === 'sum') return { v: sum };
     if (r === 'bp') return { v: base };
     if (r === 'bs') return { v: Math.round(qty * base * 100) / 100 };
+    if (r === 'k') return { v: F.k };
+    if (r === 'pv') return { v: Math.round(price * 1.12 * 100) / 100 };
+    if (r === 'sv') return { v: Math.round(sum * 1.12 * 100) / 100 };
     return { v: F.extras[+r.slice(1)].val() };
   }).map((c, i) => (F.roles[i] !== 'name' && chance(NOISE * 0.12) ? { v: null } : c));   // cells left empty
+  if (F.textNums && chance(0.08)) {                         // v2: words where a number should be
+    if (chance(0.5)) cells[F.roles.indexOf('qty')] = { v: 'по факту' };
+    else cells[F.roles.indexOf('price')] = { v: 'договорная' };
+  }
+  return cells;
 }
 
 function sheetOf(F) {
   const rows = [], pad = (cells) => (F.leftPad ? [null].concat(cells) : cells);
   for (let i = 0; i < F.title; i++) rows.push([{ v: pick(['ЛОКАЛЬНАЯ РЕСУРСНАЯ ВЕДОМОСТЬ', 'Объект: ТЕСТОВЫЙ', 'Расчёт потребности', 'Стройка: ДЕМО', null]) }]);
   if (F.title) rows.push([]);
-  const headOf = (r) => (r === 'bp' ? 'Цена баз.' : r === 'bs' ? 'Сумма баз.' : r[0] === 'x' ? F.extras[+r.slice(1)].head : F.words[r]);
+  const headOf = (r) => (r === 'bp' ? 'Цена баз.' : r === 'bs' ? 'Сумма баз.' : r === 'k' ? 'Коэфф.' : r === 'pv' ? 'Цена с НДС' : r === 'sv' ? 'Сумма с НДС' : r[0] === 'x' ? F.extras[+r.slice(1)].head : F.words[r]);
   const head = F.roles.map((r) => ({ v: headOf(r), kind: 'head' }));
   let headerRow;
   if (F.twoStorey) {
@@ -128,12 +159,18 @@ function sheetOf(F) {
   let k = 1, total = 0;
   parts.forEach((sec) => {
     if (sec) rows.push(pad(F.roles.map((r) => (r === 'name' ? { v: sec, kind: 'section' } : null))));
-    for (let i = 0; i < per; i++) { const l = lineOf(F, k++); total += l[F.roles.indexOf('sum')].v; rows.push(pad(l)); }
+    let part = 0;
+    for (let i = 0; i < per; i++) {
+      if (F.blanks && i > 0 && chance(0.12)) rows.push(pad([]));
+      const l = lineOf(F, k++), v = l[F.roles.indexOf('sum')].v;
+      total += v; part += v; rows.push(pad(l));
+    }
+    if (F.subtotals) rows.push(pad(F.roles.map((r) => (r === 'name' ? { v: 'Итого по разделу' } : r === 'sum' ? { v: Math.round(part * 100) / 100 } : null))));
   });
   const last = rows.length;
   if (F.total) rows.push(pad(F.roles.map((r) => (r === 'name' ? { v: 'ИТОГО' } : r === 'sum' ? { v: Math.round(total * 100) / 100 } : null))));
   const L = { headerRow };
-  F.roles.forEach((r, i) => { if (r[0] !== 'x' && r !== 'bp' && r !== 'bs') L[r] = i + 1 + F.leftPad; });
+  F.roles.forEach((r, i) => { if (!OTHER.includes(r) && r[0] !== 'x') L[r] = i + 1 + F.leftPad; });   // the rest is «other»
   return sample.sheet(rows, { L, from: first, to: last });
 }
 
@@ -149,4 +186,4 @@ for (let f = 0; f < FORMATS; f++) {
 fs.mkdirSync(KIT, { recursive: true });
 const OUT = path.join(KIT, CHALLENGE ? 'challenge.jsonl.gz' : 'synthetic.jsonl.gz');
 fs.writeFileSync(OUT, zlib.gzipSync(out.join('\n') + '\n'));
-console.log(`${CHALLENGE ? 'challenge' : 'synthetic'}: ${FORMATS} formats × ${FILES} files = ${out.length} workbooks (seed ${SEED}, noise ${NOISE}) → ${OUT}`);
+console.log(`${CHALLENGE ? 'challenge' : 'synthetic'}: ${FORMATS} formats × ${FILES} files = ${out.length} workbooks (seed ${SEED}, noise ${NOISE}${V2 ? ', layouts v2' : ''}) → ${OUT}`);
