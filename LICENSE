@@ -1,7 +1,7 @@
 Copyright (c) 2026 Anvarov Ayubkhon. All rights reserved.
 
-This repository is shared only with the members of the SOC4040 team project (Inha University in Tashkent, fall
-2026) and with the course staff, for work on and grading of that project. No other use, copying, publication or
-redistribution is permitted without the written permission of the copyright holder.
+This repository is published for the SOC4040 team project (Inha University in Tashkent, fall 2026) so that the
+course staff can read, run and grade it. No other use, copying or redistribution is permitted without the written
+permission of the copyright holder. Third-party code in `app/vendor/` keeps its own licence.
 
 Each team member keeps the right to show their own contribution (their commits) as part of their coursework.

@@ -37,7 +37,7 @@ node tools/synth.cjs                             # 120 synthetic layouts × 3 fi
 node tools/synth.cjs --challenge                 # 30 harder, different layouts      → data/challenge.jsonl.gz
 node tools/make-dataset.cjs                      # one row per column, 60 features  → data/columns.csv
 python3 python/train.py                          # 9 approaches compared            → data/results-*.md, model
-node tools/probe.cjs data/layout-model.synthetic.json   # 6 hand-built hard sheets through the model and the gate
+node tools/probe.cjs data/layout-model.synthetic.json   # 18 hand-built hard sheets through the model and the gate
 ```
 
 Everything goes to `data/` (never committed; delete it any time). The notebook `python/format-model.ipynb` runs the
@@ -92,9 +92,9 @@ share of sheets whose six core columns are all right, averaged over layouts.
 | SVM (RBF) | scikit-learn | 0.997 | 0.997 | 0.967 |
 | Neural network, 1 hidden layer | own (numpy) | 0.997 | 0.997 | 0.967 |
 
-Probes with the synthetic model: 2 right, 4 refused, 0 wrong. Synthetic and challenge layouts are easier than real
-files; the measurement on real layouts and the live demo in the estimate program are run by the team lead, whose real
-files and program are not part of this repository.
+Probes with the synthetic model (18 hard sheets, `docs/probes.md`): 9 right, 9 refused, 0 wrong. Synthetic and
+challenge layouts are easier than real files; the measurement on real layouts and the live demo in the estimate program
+are run by the team lead, whose real files and program are not part of this repository.
 
 ## Rules for working here
 
@@ -108,4 +108,4 @@ files and program are not part of this repository.
 The own models (softmax regression, neural network with backpropagation and Adam) are written from scratch in numpy.
 The baselines use scikit-learn. The demo reads Excel files with SheetJS 0.18.5 (Apache-2.0, `app/vendor/`).
 
-See `LICENSE`: shared with the team and the course staff only.
+See `LICENSE`: all rights reserved; published for the grading of the course project.
